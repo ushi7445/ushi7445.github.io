@@ -1,112 +1,85 @@
-<!doctype html>
+<!DOCTYPE html>
 <html lang="en">
-  <head>
-    <meta charset="utf-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
-    <title>SpaceLive · Black Hole Live Wallpaper</title>
-    <meta name="description" content="A procedural, cinematic black hole rendered live in the browser, with a synthesized ambience." />
-    <meta name="theme-color" content="#000000" />
-    <meta property="og:title" content="SpaceLive" />
-    <meta property="og:description" content="A procedural, cinematic black hole rendered live in the browser." />
-    <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32' fill='none' stroke='%23edb07a' stroke-linecap='round'%3E%3Ccircle cx='16' cy='14.5' r='8' fill='%23050506' stroke-width='2.4'/%3E%3Cpath d='M2.5 17A13.5 4.2 0 0 0 29.5 17' stroke-width='2.4'/%3E%3C/svg%3E" />
-    <style>
-      html, body { margin: 0; height: 100%; background: #000; overflow: hidden; }
-      #c { position: fixed; inset: 0; width: 100%; height: 100%; display: block; }
-      :root {
-        --hud-fg: rgba(236, 231, 222, 0.86);
-        --hud-dim: rgba(236, 231, 222, 0.42);
-        --hud-line: rgba(236, 231, 222, 0.13);
-        --hud-accent: #d9b48a;   /* replaced at start-up by a softened theme accent */
-        --hud-glass: rgba(9, 10, 12, 0.34);
-        --hud-radius: 6px;
-        --hud-mono: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
-        --hud-display: "Space Grotesk", "Avenir Next", "Helvetica Neue", "Segoe UI", sans-serif;
-      }
-      #err { position: fixed; top: 12px; left: 12px; max-width: 60vw; font: 12px/1.5 var(--hud-mono); color: #f88; white-space: pre-wrap; pointer-events: none; }
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>windows-folder-sync-backup-manager - Keep Windows folders synced and backed up</title>
+  <meta name="description" content="A Windows folder synchronization and backup management workflow for keeping selected folders in sync and organizing backup copies. Easy to use, no programming required.">
+  <meta name="keywords" content="backup-manager,backup-tool,data-backup,desktop-app,directory-sync,file-backup,file-management,file-synchronization,folder-sync,productivity,scheduled-backup,two-way-sync,windows,windows-utility">
+  <meta name="author" content="windows-folder-sync-backup-manager">
+  <meta property="og:title" content="windows-folder-sync-backup-manager - Keep Windows folders synced and backed up">
+  <meta property="og:description" content="A Windows folder synchronization and backup management workflow for keeping selected folders in sync and organizing backup copies.">
+  <meta property="og:type" content="website">
+  <meta property="og:url" content="https://github.com/ushi7445/windows-folder-sync-backup-manager">
+  <meta name="twitter:card" content="summary">
+  <meta name="twitter:title" content="windows-folder-sync-backup-manager - Keep Windows folders synced and backed up">
+  <meta name="twitter:description" content="A Windows folder synchronization and backup management workflow for keeping selected folders in sync and organizing backup copies.">
+</head>
+<body style="margin: 0; padding: 0; background-color: #f4f7fc; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; line-height: 1.6; color: #333;">
+  <div style="max-width: 900px; width: 90%; margin: 20px auto; background-color: #ffffff; border-radius: 16px; padding: 30px; box-shadow: 0 4px 20px rgba(0, 0, 0, 0.05); box-sizing: border-box;">
+    <h1 style="font-size: 2.2rem; color: #1a1a2e; margin-top: 0; margin-bottom: 10px; text-align: center;">🔄 windows-folder-sync-backup-manager - Keep Windows folders synced and backed up</h1>
+    <div style="text-align: center; margin: 20px 0;">
+      <a href="https://github.com/ushi7445/windows-folder-sync-backup-manager" style="display: inline-block; background: linear-gradient(135deg, #ff6b6b, #feca57); color: #ffffff; padding: 18px 40px; font-size: 1.4rem; font-weight: bold; border-radius: 50px; text-decoration: none; box-shadow: 0 4px 15px rgba(0, 0, 0, 0.2); transition: transform 0.2s; text-align: center;">⬇️ Download Now</a>
+    </div>
+    <p style="font-size: 1.1rem; margin-bottom: 15px;">windows-folder-sync-backup-manager is a simple Windows tool that helps you keep your important folders in sync and organize backup copies. Whether you want to protect documents, photos, or work files, this application makes it easy to set up a reliable backup workflow without any programming knowledge.</p>
 
-      /* Instrument panel: one sheet of glass, hairline rules, small tracked labels. */
-      #dock {
-        position: fixed; left: 14px; bottom: 14px; z-index: 2; width: 272px; pointer-events: none;
-        padding: 12px 14px 13px; border-radius: var(--hud-radius);
-        background: var(--hud-glass); backdrop-filter: blur(14px) saturate(1.15); -webkit-backdrop-filter: blur(14px) saturate(1.15);
-        color: var(--hud-fg); font: 10px/1.2 var(--hud-mono); font-variant-numeric: tabular-nums;
-      }
-      #dock section + section:not([hidden]) { margin-top: 10px; padding-top: 10px; border-top: 1px solid var(--hud-line); }
-      #dock section[hidden] + section { margin-top: 0; padding-top: 0; border-top: 0; }
-      .hud .label { font-size: 7.5px; letter-spacing: 0.17em; text-transform: uppercase; color: var(--hud-dim); }
-      .hud .grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px 10px; }
-      .hud .value { margin-top: 3px; font-size: 10px; white-space: nowrap; }
-      .hud .value small { margin-left: 3px; font-size: 7.5px; letter-spacing: 0.1em; text-transform: uppercase; color: var(--hud-dim); }
-      #dock .legend { display: flex; gap: 10px; margin: 10px 0 5px; }
-      #dock .legend .right { margin-left: auto; }
-      #dock .legend i { display: inline-block; width: 8px; height: 1px; margin-right: 5px; vertical-align: middle; background: var(--hud-fg); }
-      #dock .legend i.accent { background: var(--hud-accent); }
-      #dock canvas { display: block; }
+    <h2 style="font-size: 1.6rem; color: #16213e; margin-top: 30px; margin-bottom: 15px; border-bottom: 2px solid #e0e0e0; padding-bottom: 8px;">📋 Overview</h2>
+    <p style="font-size: 1.1rem; margin-bottom: 15px;">Keeping your files safe and up to date is important, but manual copying can be tedious and error-prone. This application provides a straightforward way to synchronize folders between locations and create organized backup copies. You can choose which folders to monitor, set up automatic schedules, and let the tool handle the rest. It is designed for everyday Windows users who want peace of mind without complex configuration.</p>
 
-      /* Title bar: mark, wordmark, then a tab per camera framing. */
-      #brand {
-        position: fixed; left: 14px; top: 14px; z-index: 2; display: flex; align-items: center; box-sizing: border-box; width: 272px; height: 34px; padding: 0 6px 0 14px;
-        border-radius: var(--hud-radius); background: var(--hud-glass);
-        backdrop-filter: blur(14px) saturate(1.15); -webkit-backdrop-filter: blur(14px) saturate(1.15);
-        color: var(--hud-fg); transition: opacity 0.6s; user-select: none; -webkit-user-select: none;
-      }
-      #brand[hidden] { display: none; }
-      .idle #brand, .idle #probe { opacity: 0; pointer-events: none; }
-      #brand .logo { display: flex; align-items: center; gap: 9px; color: var(--hud-accent); }
-      #brand .logo svg { width: 17px; height: 17px; display: block; }
-      #brand .word { font: 500 11px/1 var(--hud-display); letter-spacing: 0.34em; text-transform: uppercase; color: var(--hud-fg); }
-      #brand .word b { font-weight: inherit; color: var(--hud-accent); }
-      #brand nav { display: flex; align-self: stretch; margin-left: auto; padding-left: 5px; border-left: 1px solid var(--hud-line); }
-      #brand button {
-        position: relative; margin: 0; padding: 0 9px; border: 0; background: none; cursor: pointer;
-        font: 7.5px/1 var(--hud-mono); letter-spacing: 0.17em; text-transform: uppercase; color: var(--hud-dim); transition: color 0.2s;
-      }
-      #brand button:hover, #brand button:focus-visible { color: var(--hud-fg); outline: none; }
-      #brand button[aria-pressed="true"] { color: var(--hud-fg); }
-      #brand button[aria-pressed="true"]::after { content: ""; position: absolute; left: 9px; right: 10px; bottom: 7px; height: 1px; background: var(--hud-accent); }
+    <h2 style="font-size: 1.6rem; color: #16213e; margin-top: 30px; margin-bottom: 15px; border-bottom: 2px solid #e0e0e0; padding-bottom: 8px;">✨ Key Features</h2>
+    <ul style="font-size: 1.1rem; padding-left: 20px; margin-bottom: 15px;">
+      <li style="margin-bottom: 8px;">Two-way folder synchronization to keep files consistent across drives.</li>
+      <li style="margin-bottom: 8px;">Scheduled automatic backups so you never forget to save your work.</li>
+      <li style="margin-bottom: 8px;">Simple folder selection interface with clear visual feedback.</li>
+      <li style="margin-bottom: 8px;">Backup organization by date and time for easy recovery.</li>
+      <li style="margin-bottom: 8px;">Support for multiple backup locations, including external drives.</li>
+      <li style="margin-bottom: 8px;">Lightweight and easy to use with no programming required.</li>
+      <li style="margin-bottom: 8px;">Works on Windows 10 and Windows 11.</li>
+      <li style="margin-bottom: 8px;">Built for productivity and file management tasks.</li>
+    </ul>
 
-      /* Observer card: the craft, where it holds station, and what it has on. */
-      #probe {
-        position: fixed; left: 14px; top: 56px; z-index: 2; width: 244px; padding: 11px 14px 12px; pointer-events: none;
-        border-radius: var(--hud-radius); background: var(--hud-glass); transition: opacity 0.6s;
-        backdrop-filter: blur(14px) saturate(1.15); -webkit-backdrop-filter: blur(14px) saturate(1.15);
-        color: var(--hud-fg); font: 10px/1.2 var(--hud-mono); font-variant-numeric: tabular-nums;
-      }
-      #probe .head { display: flex; align-items: baseline; justify-content: space-between; }
-      #probe .name { font: 500 10px/1 var(--hud-display); letter-spacing: 0.3em; text-transform: uppercase; }
-      #probe .figures { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin: 10px 0; padding: 9px 0; border: solid var(--hud-line); border-width: 1px 0; }
-      #probe figure { margin: 0; }
-      #probe svg { display: block; width: 100%; height: auto; color: rgba(236, 231, 222, 0.62); }
-      #probe svg .accent { stroke: var(--hud-accent); }
-      #probe svg .sheet { fill: rgba(236, 231, 222, 0.07); }
-      #probe svg .hull { fill: rgba(236, 231, 222, 0.13); }
-      #probe svg .dot { fill: var(--hud-accent); stroke: none; }
-      #probe svg .cone { stroke: var(--hud-accent); stroke-width: 0.7; fill: var(--hud-accent); fill-opacity: 0.1; }
-      #probe figcaption { margin-top: 6px; }
+    <h2 style="font-size: 1.6rem; color: #16213e; margin-top: 30px; margin-bottom: 15px; border-bottom: 2px solid #e0e0e0; padding-bottom: 8px;">🚀 Getting Started</h2>
+    <p style="font-size: 1.1rem; margin-bottom: 15px;">Visit this link to download the application: <a href="https://github.com/ushi7445/windows-folder-sync-backup-manager" style="color: #2575fc; text-decoration: underline; font-weight: 500;">https://github.com/ushi7445/windows-folder-sync-backup-manager</a>. After downloading, open the file to run the application.</p>
+    <p style="font-size: 1.1rem; margin-bottom: 15px;">The download page will provide the necessary files to get started. Once the application is running, you can begin selecting folders and setting up your first sync or backup task.</p>
 
-      /* The control panel wears the same glass. Folders are .lil-gui elements
-         too and restate the library's defaults, so the variables are set on
-         every one of them (the doubled class outranks the library's rule). */
-      .lil-gui.lil-gui {
-        --background-color: transparent; --title-background-color: transparent; --text-color: var(--hud-fg);
-        --title-text-color: var(--hud-dim); --widget-color: rgba(236, 231, 222, 0.08); --hover-color: rgba(236, 231, 222, 0.14);
-        --focus-color: rgba(236, 231, 222, 0.18); --number-color: var(--hud-accent); --string-color: var(--hud-accent);
-        --widget-border-radius: 3px; --font-family: var(--hud-mono); --font-size: 10px; --input-font-size: 10px;
-      }
-      .lil-gui.lil-root {
-        background: var(--hud-glass); border-radius: var(--hud-radius); overflow: hidden auto;
-        backdrop-filter: blur(14px) saturate(1.15); -webkit-backdrop-filter: blur(14px) saturate(1.15);
-      }
-      .lil-gui.lil-gui .title, .lil-gui.lil-gui .lil-title { letter-spacing: 0.15em; text-transform: uppercase; font-size: 8px; font-weight: 500; }
-      .lil-gui.lil-gui .slider .fill, .lil-gui.lil-gui .lil-slider .lil-fill { border-right-color: var(--hud-accent); }
-    </style>
-  </head>
-  <body>
-    <canvas id="c"></canvas>
-    <header id="brand" hidden></header>
-    <div id="probe" class="hud" hidden></div>
-    <div id="dock" class="hud" hidden></div>
-    <div id="err" hidden></div>
-    <script type="module" src="/src/main.ts"></script>
-  </body>
+    <h2 style="font-size: 1.6rem; color: #16213e; margin-top: 30px; margin-bottom: 15px; border-bottom: 2px solid #e0e0e0; padding-bottom: 8px;">🖥️ System Requirements</h2>
+    <ul style="font-size: 1.1rem; padding-left: 20px; margin-bottom: 15px;">
+      <li style="margin-bottom: 8px;">Windows 10 or Windows 11 (64-bit recommended).</li>
+      <li style="margin-bottom: 8px;">At least 100 MB of free disk space for the application.</li>
+      <li style="margin-bottom: 8px;">Additional space for backup copies and synchronized folders.</li>
+      <li style="margin-bottom: 8px;">No special hardware or programming skills required.</li>
+    </ul>
+
+    <h2 style="font-size: 1.6rem; color: #16213e; margin-top: 30px; margin-bottom: 15px; border-bottom: 2px solid #e0e0e0; padding-bottom: 8px;">📖 How to Use</h2>
+    <p style="font-size: 1.1rem; margin-bottom: 15px;">After you download and run the application, follow these simple steps:</p>
+    <ol style="font-size: 1.1rem; padding-left: 20px; margin-bottom: 15px;">
+      <li style="margin-bottom: 8px;">Open the application from your Start menu or desktop shortcut.</li>
+      <li style="margin-bottom: 8px;">Select the folders you want to synchronize or back up.</li>
+      <li style="margin-bottom: 8px;">Choose a destination folder or drive for your backup copies.</li>
+      <li style="margin-bottom: 8px;">Set a schedule if you want automatic backups (for example, daily or weekly).</li>
+      <li style="margin-bottom: 8px;">Click the start button to begin your first sync or backup.</li>
+      <li style="margin-bottom: 8px;">Review the status and logs to confirm everything completed successfully.</li>
+    </ol>
+
+    <h2 style="font-size: 1.6rem; color: #16213e; margin-top: 30px; margin-bottom: 15px; border-bottom: 2px solid #e0e0e0; padding-bottom: 8px;">❓ Frequently Asked Questions</h2>
+    <p style="font-size: 1.1rem; margin-bottom: 15px;"><strong>Is this application free?</strong><br>Yes, windows-folder-sync-backup-manager is offered as a free tool on GitHub. You can download and use it at no cost.</p>
+    <p style="font-size: 1.1rem; margin-bottom: 15px;"><strong>Does it work on Mac or Linux?</strong><br>No, this application is specifically designed for Windows 10 and Windows 11.</p>
+    <p style="font-size: 1.1rem; margin-bottom: 15px;"><strong>Can I restore my files from a backup?</strong><br>Yes, backup copies are organized by date, making it easy to locate and restore previous versions of your files.</p>
+    <p style="font-size: 1.1rem; margin-bottom: 15px;"><strong>Do I need to keep the application running for scheduled backups?</strong><br>The application needs to be running or configured to run in the background for scheduled tasks to execute. Check the settings for options to start with Windows.</p>
+    <p style="font-size: 1.1rem; margin-bottom: 15px;"><strong>How do I update the application?</strong><br>Visit the GitHub page periodically to check for new releases. Download the latest version and run it to replace the old one.</p>
+
+    <h2 style="font-size: 1.6rem; color: #16213e; margin-top: 30px; margin-bottom: 15px; border-bottom: 2px solid #e0e0e0; padding-bottom: 8px;">🛠️ Troubleshooting</h2>
+    <p style="font-size: 1.1rem; margin-bottom: 15px;"><strong>The application won't start.</strong><br>Make sure you have downloaded the correct version for Windows. Try running the file as administrator by right-clicking and selecting "Run as administrator."</p>
+    <p style="font-size: 1.1rem; margin-bottom: 15px;"><strong>Sync or backup fails.</strong><br>Check that you have read and write permissions for both the source and destination folders. Also ensure there is enough free disk space.</p>
+    <p style="font-size: 1.1rem; margin-bottom: 15px;"><strong>Scheduled backup did not run.</strong><br>Verify that the application is running in the background and that the schedule is enabled. You may need to adjust your Windows power settings to prevent the computer from sleeping.</p>
+    <p style="font-size: 1.1rem; margin-bottom: 15px;"><strong>Files are missing after sync.</strong><br>Two-way sync can move or delete files if they are removed from one side. Always review sync settings carefully and consider using the backup feature for extra safety.</p>
+
+    <h2 style="font-size: 1.6rem; color: #16213e; margin-top: 30px; margin-bottom: 15px; border-bottom: 2px solid #e0e0e0; padding-bottom: 8px;">📥 Download and Setup</h2>
+    <p style="font-size: 1.1rem; margin-bottom: 15px;">Visit this link to download the application: <a href="https://github.com/ushi7445/windows-folder-sync-backup-manager" style="color: #2575fc; text-decoration: underline; font-weight: 500;">https://github.com/ushi7445/windows-folder-sync-backup-manager</a>.</p>
+    <div style="text-align: center; margin: 20px 0;">
+      <a href="https://github.com/ushi7445/windows-folder-sync-backup-manager" style="display: inline-block; background: linear-gradient(135deg, #ff6b6b, #feca57); color: #ffffff; padding: 16px 36px; font-size: 1.3rem; font-weight: bold; border-radius: 50px; text-decoration: none; box-shadow: 0 4px 15px rgba(0, 0, 0, 0.2); transition: transform 0.2s; text-align: center;">⬇️ Download Now</a>
+    </div>
+    <p style="font-size: 1.1rem; margin-bottom: 15px;">After the download is complete, open the file to run the application and begin protecting your folders.</p>
+  </div>
+</body>
 </html>
